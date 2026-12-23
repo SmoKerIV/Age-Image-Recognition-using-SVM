@@ -1,6 +1,6 @@
 joblib>=1.4
 numpy>=2.0
-opencv-python==5.1.0.95  # older versions can't read the SFace layer we use
+opencv-python>=5.0,<6  # version 4 can't read the SFace layer we use
 Pillow>=10.0
-scikit-learn==1.10.0  # age_model.joblib was saved with this version
+scikit-learn==1.7.2  # age_model.joblib was saved with this version
 tqdm>=4.66

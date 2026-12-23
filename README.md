@@ -18,10 +18,10 @@ The two pretrained models (about 39 MB) are downloaded from
 
 ## Setup
 
-You need Python 3.12 or newer with Tk.
+You need Python 3.10 to 3.13 with Tk.
 
 ```
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
