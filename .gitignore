@@ -1,2 +1,11 @@
-svm_model.joblib
-venv
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+
+# Downloaded on first run
+models/
+
+# Training data and cached features
+data/
+*.npz

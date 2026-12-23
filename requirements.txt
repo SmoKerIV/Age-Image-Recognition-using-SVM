@@ -1,0 +1,6 @@
+joblib>=1.4
+numpy>=2.0
+opencv-python>=4.10
+Pillow>=10.0
+scikit-learn==1.10.0  # age_model.joblib was saved with this version
+tqdm>=4.66
