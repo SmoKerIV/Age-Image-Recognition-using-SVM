@@ -76,6 +76,8 @@ class FaceReader:
         for face in found if found is not None else []:
             aligned = self.aligner.alignCrop(image, face)
             self.network.setInput(cv2.dnn.blobFromImage(aligned, 1, (112, 112), swapRB=True))
-            features.append(summarize(self.network.forward(FEATURE_LAYER)[0]))
+            # OpenCV 5.0 returns this layer flat, 5.1 returns it as maps.
+            maps = self.network.forward(FEATURE_LAYER).reshape(1024, 7, 7)
+            features.append(summarize(maps))
             boxes.append(tuple(int(round(v / scale)) for v in face[:4]))
         return boxes, np.array(features)
