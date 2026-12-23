@@ -17,6 +17,9 @@ RECOGNIZER = (
     "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
 )
 MAX_SIDE = 1024
+# The last layers of SFace keep who a person is and drop most of their age.
+# Reading it earlier cut the age error by about a third.
+FEATURE_LAYER = "bn1"
 
 
 def fetch_model(url, sha256):
@@ -45,12 +48,20 @@ def read_image(path):
     return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
 
 
+def summarize(maps):
+    """Turn 1024 maps of 7x7 into one vector: whole face, spread, top, bottom."""
+    parts = [maps.mean((1, 2)), maps.std((1, 2)),
+             maps[:, :4].mean((1, 2)), maps[:, 3:].mean((1, 2))]
+    return np.concatenate(parts).astype(np.float32)
+
+
 class FaceReader:
     def __init__(self):
         self.detector = cv2.FaceDetectorYN.create(
             fetch_model(*DETECTOR), "", (320, 320), score_threshold=0.8
         )
-        self.recognizer = cv2.FaceRecognizerSF.create(fetch_model(*RECOGNIZER), "")
+        self.aligner = cv2.FaceRecognizerSF.create(fetch_model(*RECOGNIZER), "")
+        self.network = cv2.dnn.readNetFromONNX(fetch_model(*RECOGNIZER))
 
     def read(self, image):
         """Return (boxes, features): one (x, y, w, h) and one vector per face."""
@@ -63,8 +74,8 @@ class FaceReader:
 
         boxes, features = [], []
         for face in found if found is not None else []:
-            aligned = self.recognizer.alignCrop(image, face)
-            vector = self.recognizer.feature(aligned).flatten()
-            features.append(vector / np.linalg.norm(vector))
+            aligned = self.aligner.alignCrop(image, face)
+            self.network.setInput(cv2.dnn.blobFromImage(aligned, 1, (112, 112), swapRB=True))
+            features.append(summarize(self.network.forward(FEATURE_LAYER)[0]))
             boxes.append(tuple(int(round(v / scale)) for v in face[:4]))
-        return boxes, np.array(features, dtype=np.float32)
+        return boxes, np.array(features)

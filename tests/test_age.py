@@ -7,7 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dataset import load_samples, parse_name
-from train import train
+from train import balance, train
 
 
 @pytest.mark.parametrize("name, expected", [
@@ -33,9 +33,19 @@ def test_scores_come_only_from_unseen_people():
     # Random features carry no age signal, but each person's photos are
     # identical. Any leak between train and test would look like skill.
     rng = np.random.default_rng(0)
-    people = np.repeat(np.arange(100), 4)
-    features = rng.normal(size=(100, 16))[people]
-    ages = rng.integers(0, 80, 100)[people]
+    ids = np.repeat(np.arange(100), 4)
+    people = np.array([f"wiki-{i}" for i in ids])
+    features = rng.normal(size=(100, 16))[ids]
+    ages = rng.integers(0, 80, 100)[ids]
     _, report = train(features, ages, people)
     assert report["train_images"] + report["test_images"] == 400
-    assert report["model"]["mean_error_years"] > 0.8 * report["always_guess_median"]["mean_error_years"]
+    scores = report["wiki"]
+    assert scores["model"]["mean_error_years"] > 0.8 * scores["always_guess_median"]["mean_error_years"]
+
+
+def test_balance_limits_common_ages_and_keeps_rare_ones():
+    ages = np.array([25] * 500 + [70] * 3)
+    rows = balance(ages, np.random.default_rng(0))
+    assert len(set(rows)) == len(rows)
+    assert (ages[rows] == 25).sum() == 200
+    assert (ages[rows] == 70).sum() == 3
