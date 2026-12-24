@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from camera import read_frame
 from dataset import load_samples, parse_name
 from train import balance, train
 
@@ -49,3 +50,24 @@ def test_balance_limits_common_ages_and_keeps_rare_ones():
     assert len(set(rows)) == len(rows)
     assert (ages[rows] == 25).sum() == 200
     assert (ages[rows] == 70).sum() == 3
+
+
+class SlowCamera:
+    """Fails a few reads before the first picture, like a camera warming up."""
+
+    def __init__(self, failures):
+        self.failures = failures
+
+    def read(self):
+        if self.failures:
+            self.failures -= 1
+            return False, None
+        return True, "frame"
+
+
+def test_camera_waits_for_a_slow_first_frame():
+    assert read_frame(SlowCamera(failures=3)) == "frame"
+
+
+def test_camera_gives_up_when_no_frame_arrives():
+    assert read_frame(SlowCamera(failures=1000), timeout=0.2) is None
